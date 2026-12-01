@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Clan Island</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#172b20;color:#fff;overflow:hidden;user-select:none}header{height:54px;padding:8px 12px;display:flex;align-items:center;justify-content:space-between;background:#263d2b;border-bottom:2px solid #172418}.title{font-weight:bold;font-size:19px}#gold{background:#59451d;border:1px solid #d6a838;border-radius:18px;padding:7px 12px;font-weight:bold}#game{display:block;width:100%;height:calc(100dvh - 164px);touch-action:none}#message{height:28px;padding:5px 10px;text-align:center;color:#ffe89a;font-size:13px;background:#263d2b}#shop{height:82px;display:flex;gap:7px;padding:8px;background:#263d2b}button{flex:1;color:white;background:#547b3c;border:2px solid #9db766;border-radius:9px;font-size:12px;font-weight:bold}button.selected{background:#a26b29;border-color:#ffdc72}button span{display:block;font-size:21px;margin-bottom:2px}
+</style>
+</head>
+<body>
+<header><div class="title">🏝 Clan Island</div><div id="gold">🪙 <span id="goldAmount">500</span></div></header>
+<canvas id="game"></canvas>
+<div id="message">Building select karein, phir khaali tile par tap karein.</div>
+<div id="shop">
+<button data-type="house"><span>🏠</span>House · 100</button>
+<button data-type="mine"><span>⛏️</span>Mine · 150</button>
+<button data-type="tower"><span>🗼</span>Tower · 200</button>
+<button data-type="barracks"><span>⚔️</span>Barracks · 250</button>
+</div>
+<script>
+(function(){
+var canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+var goldLabel=document.getElementById('goldAmount'),message=document.getElementById('message');
+var cols=9,rows=9,tileW=48,tileH=26,gold=500,selected='';
+var costs={house:100,mine:150,tower:200,barracks:250};
+var icons={townhall:'🏰',house:'🏠',mine:'⛏️',tower:'🗼',barracks:'⚔️'};
+var buildings=[{c:4,r:4,type:'townhall'},{c:2,r:3,type:'mine'},{c:6,r:5,type:'barracks'}];
+try{var saved=JSON.parse(localStorage.getItem('clanIslandSave')||'null');if(saved&&Array.isArray(saved.buildings)){buildings=saved.buildings;gold=Number(saved.gold)||0}}catch(e){}
+function save(){try{localStorage.setItem('clanIslandSave',JSON.stringify({gold:gold,buildings:buildings}))}catch(e){}goldLabel.textContent=gold}
+function resize(){var ratio=window.devicePixelRatio||1,rect=canvas.getBoundingClientRect();canvas.width=rect.width*ratio;canvas.height=rect.height*ratio;ctx.setTransform(ratio,0,0,ratio,0,0);draw()}
+function origin(){return{x:canvas.clientWidth/2,y:canvas.clientHeight*.19}}
+function center(c,r){var o=origin();return{x:o.x+(c-r)*tileW/2,y:o.y+(c+r)*tileH/2}}
+function drawTile(c,r){var p=center(c,r);ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x+tileW/2,p.y+tileH/2);ctx.lineTo(p.x,p.y+tileH);ctx.lineTo(p.x-tileW/2,p.y+tileH/2);ctx.closePath();ctx.fillStyle=(c+r)%2?'#65ad50':'#70b958';ctx.fill();ctx.strokeStyle='rgba(35,90,43,.35)';ctx.stroke()}
+function drawBuilding(b){var p=center(b.c,b.r);ctx.fillStyle='rgba(20,45,20,.25)';ctx.beginPath();ctx.ellipse(p.x,p.y+13,19,8,0,0,Math.PI*2);ctx.fill();ctx.font='27px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(icons[b.type]||'🏠',p.x,p.y+1)}
+function draw(){var w=canvas.clientWidth,h=canvas.clientHeight;ctx.clearRect(0,0,w,h);ctx.fillStyle='#4b9b52';ctx.fillRect(0,0,w,h);for(var sum=0;sum<cols+rows-1;sum++){for(var c=0;c<cols;c++){var r=sum-c;if(r>=0&&r<rows)drawTile(c,r)}}buildings.slice().sort(function(a,b){return(a.c+a.r)-(b.c+b.r)}).forEach(drawBuilding)}
+function show(text){message.textContent=text;setTimeout(function(){message.textContent=selected?'Khaali tile par tap karein.':'Building select karein.'},2200)}
+document.querySelectorAll('#shop button').forEach(function(button){button.addEventListener('click',function(){document.querySelectorAll('#shop button').forEach(function(b){b.classList.remove('selected')});selected=button.dataset.type;button.classList.add('selected');show(selected+' selected')})});
+canvas.addEventListener('pointerdown',function(event){if(!selected){show('Pehle building select karein');return}var rect=canvas.getBoundingClientRect(),x=event.clientX-rect.left,y=event.clientY-rect.top,o=origin(),dx=x-o.x,dy=y-o.y,c=Math.floor(dx/tileW+dy/tileH),r=Math.floor(dy/tileH-dx/tileW);if(c<0||c>=cols||r<0||r>=rows){show('Village ke andar tile par tap karein');return}if(buildings.some(function(b){return b.c===c&&b.r===r})){show('Tile occupied hai');return}if(gold<costs[selected]){show('Gold kam hai');return}gold-=costs[selected];buildings.push({c:c,r:r,type:selected});save();draw();show('Building ban gayi')});
+setInterval(function(){var mines=buildings.filter(function(b){return b.type==='mine'}).length;if(mines){gold+=mines*5;save()}},3000);
+window.addEventListener('resize',resize);save();resize();
+})();
+</script>
+</body>
+</html>
