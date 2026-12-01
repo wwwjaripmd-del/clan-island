@@ -25,6 +25,11 @@ var goldLabel=document.getElementById('goldAmount'),message=document.getElementB
 var cols=9,rows=9,tileW=48,tileH=26,gold=500,selected='';
 var costs={house:100,mine:150,tower:200,barracks:250};
 var icons={townhall:'🏰',house:'🏠',mine:'⛏️',tower:'🗼',barracks:'⚔️'};
+// Optional source-compatible artwork. Copy web-coc/public/assets into
+// app/src/main/assets/assets/ to get these exact relative paths.
+var imagePaths={townhall:'assets/buildings/townhall.webp',mine:'assets/buildings/goldmine.webp',tower:'assets/buildings/archertower.webp',barracks:'assets/buildings/barracks.webp'};
+var images={};
+Object.keys(imagePaths).forEach(function(type){var image=new Image();image.onload=draw;image.onerror=function(){console.log('Optional image unavailable: '+imagePaths[type])};image.src=imagePaths[type];images[type]=image});
 var buildings=[{c:4,r:4,type:'townhall'},{c:2,r:3,type:'mine'},{c:6,r:5,type:'barracks'}];
 try{var saved=JSON.parse(localStorage.getItem('clanIslandSave')||'null');if(saved&&Array.isArray(saved.buildings)){buildings=saved.buildings;gold=Number(saved.gold)||0}}catch(e){}
 function save(){try{localStorage.setItem('clanIslandSave',JSON.stringify({gold:gold,buildings:buildings}))}catch(e){}goldLabel.textContent=gold}
@@ -32,8 +37,8 @@ function resize(){var ratio=window.devicePixelRatio||1,rect=canvas.getBoundingCl
 function origin(){return{x:canvas.clientWidth/2,y:canvas.clientHeight*.19}}
 function center(c,r){var o=origin();return{x:o.x+(c-r)*tileW/2,y:o.y+(c+r)*tileH/2}}
 function drawTile(c,r){var p=center(c,r);ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x+tileW/2,p.y+tileH/2);ctx.lineTo(p.x,p.y+tileH);ctx.lineTo(p.x-tileW/2,p.y+tileH/2);ctx.closePath();ctx.fillStyle=(c+r)%2?'#65ad50':'#70b958';ctx.fill();ctx.strokeStyle='rgba(35,90,43,.35)';ctx.stroke()}
-function drawBuilding(b){var p=center(b.c,b.r);ctx.fillStyle='rgba(20,45,20,.25)';ctx.beginPath();ctx.ellipse(p.x,p.y+13,19,8,0,0,Math.PI*2);ctx.fill();ctx.font='27px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(icons[b.type]||'🏠',p.x,p.y+1)}
-function draw(){var w=canvas.clientWidth,h=canvas.clientHeight;ctx.clearRect(0,0,w,h);ctx.fillStyle='#4b9b52';ctx.fillRect(0,0,w,h);for(var sum=0;sum<cols+rows-1;sum++){for(var c=0;c<cols;c++){var r=sum-c;if(r>=0&&r<rows)drawTile(c,r)}}buildings.slice().sort(function(a,b){return(a.c+a.r)-(b.c+b.r)}).forEach(drawBuilding)}
+function drawBuilding(b){var p=center(b.c,b.r);ctx.fillStyle='rgba(20,45,20,.25)';ctx.beginPath();ctx.ellipse(p.x,p.y+13,19,8,0,0,Math.PI*2);ctx.fill();var image=images[b.type];if(image&&image.complete&&image.naturalWidth>0){ctx.drawImage(image,p.x-23,p.y-40,46,52)}else{ctx.font='27px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(icons[b.type]||'🏠',p.x,p.y+1)}}
+function draw(){if(!canvas.clientWidth||!canvas.clientHeight)return;var w=canvas.clientWidth,h=canvas.clientHeight;ctx.clearRect(0,0,w,h);ctx.fillStyle='#4b9b52';ctx.fillRect(0,0,w,h);for(var sum=0;sum<cols+rows-1;sum++){for(var c=0;c<cols;c++){var r=sum-c;if(r>=0&&r<rows)drawTile(c,r)}}buildings.slice().sort(function(a,b){return(a.c+a.r)-(b.c+b.r)}).forEach(drawBuilding)}
 function show(text){message.textContent=text;setTimeout(function(){message.textContent=selected?'Khaali tile par tap karein.':'Building select karein.'},2200)}
 document.querySelectorAll('#shop button').forEach(function(button){button.addEventListener('click',function(){document.querySelectorAll('#shop button').forEach(function(b){b.classList.remove('selected')});selected=button.dataset.type;button.classList.add('selected');show(selected+' selected')})});
 canvas.addEventListener('pointerdown',function(event){if(!selected){show('Pehle building select karein');return}var rect=canvas.getBoundingClientRect(),x=event.clientX-rect.left,y=event.clientY-rect.top,o=origin(),dx=x-o.x,dy=y-o.y,c=Math.floor(dx/tileW+dy/tileH),r=Math.floor(dy/tileH-dx/tileW);if(c<0||c>=cols||r<0||r>=rows){show('Village ke andar tile par tap karein');return}if(buildings.some(function(b){return b.c===c&&b.r===r})){show('Tile occupied hai');return}if(gold<costs[selected]){show('Gold kam hai');return}gold-=costs[selected];buildings.push({c:c,r:r,type:selected});save();draw();show('Building ban gayi')});
