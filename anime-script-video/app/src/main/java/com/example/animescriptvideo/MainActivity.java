@@ -6,7 +6,7 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
-import android.graphics.RectF;
+import android.graphics.drawable.Drawable;
 import android.media.MediaCodec;
 import android.media.MediaCodecInfo;
 import android.media.MediaCodecList;
@@ -69,7 +69,7 @@ public final class MainActivity extends Activity {
 
         TextView instructions = new TextView(this);
         instructions.setText("Paste a script. Separate scenes with a blank line. "
-                + "Bundled metadata.json selects a color theme for matching keywords.");
+                + "metadata.json selects bundled background and character art by keyword.");
         instructions.setPadding(0, dp(8), 0, dp(10));
         content.addView(instructions);
 
@@ -203,13 +203,27 @@ public final class MainActivity extends Activity {
             String title = item.getString("title");
             int background = parseColor(item.getString("background"));
             int accent = parseColor(item.getString("accent"));
+            Drawable backgroundAsset = loadDrawable(item.getString("backgroundAsset"));
+            Drawable characterAsset = loadDrawable(item.getString("characterAsset"));
             if (keywords.isEmpty() || title.trim().isEmpty()) {
                 throw new IllegalArgumentException("each style needs keywords and a title");
             }
-            styles.add(new SceneStyle(keywords, title, background, accent));
+            styles.add(new SceneStyle(keywords, title, background, accent,
+                    backgroundAsset, characterAsset));
         }
         if (styles.isEmpty()) throw new IllegalArgumentException("styles is empty");
         return styles;
+    }
+
+    private Drawable loadDrawable(String name) {
+        if (!name.matches("[a-z][a-z0-9_]*")) {
+            throw new IllegalArgumentException("invalid drawable asset name");
+        }
+        int resourceId = getResources().getIdentifier(name, "drawable", getPackageName());
+        if (resourceId == 0) {
+            throw new IllegalArgumentException("missing drawable asset: " + name);
+        }
+        return getResources().getDrawable(resourceId, getTheme());
     }
 
     private static int parseColor(String value) {
@@ -317,8 +331,7 @@ public final class MainActivity extends Activity {
                 int inputIndex = codec.dequeueInputBuffer(10_000);
                 if (inputIndex < 0) throw new IOException("encoder input timed out");
                 drawFrame(bitmap, scenes.get(Math.min(scenes.size() - 1,
-                        (int) ((long) frame * scenes.size() / frameCount))),
-                        frame, frameCount);
+                        (int) ((long) frame * scenes.size() / frameCount))), frame);
                 bitmap.getPixels(pixels, 0, WIDTH, 0, 0, WIDTH, HEIGHT);
                 convertToYuv420(pixels, yuv, colorFormat);
                 ByteBuffer input = codec.getInputBuffer(inputIndex);
@@ -381,36 +394,33 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private void drawFrame(Bitmap bitmap, Scene scene, int frame, int totalFrames) {
+    private void drawFrame(Bitmap bitmap, Scene scene, int frame) {
         Canvas canvas = new Canvas(bitmap);
         canvas.drawColor(scene.style.background);
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        scene.style.backgroundAsset.setBounds(0, 0, WIDTH, HEIGHT);
+        scene.style.backgroundAsset.draw(canvas);
+
         paint.setColor(Color.WHITE);
         paint.setAlpha(70);
         for (int i = 0; i < 22; i++) {
             float x = (i * 97 + frame * (i % 3 + 1)) % WIDTH;
-            float y = (i * 53 + 20) % 205;
+            float y = (i * 53 + 20) % 180;
             canvas.drawCircle(x, y, i % 3 == 0 ? 2.5f : 1.4f, paint);
         }
 
-        paint.setColor(scene.style.accent);
-        canvas.drawCircle(518, 82, 34, paint);
-        paint.setColor(Color.rgb(25, 30, 48));
-        canvas.drawRect(0, 232, WIDTH, HEIGHT, paint);
-
         float bob = (float) Math.sin(frame * Math.PI * 2 / FPS) * 2;
-        paint.setColor(scene.style.accent);
-        canvas.drawOval(new RectF(258, 124 + bob, 382, 276 + bob), paint);
-        paint.setColor(Color.rgb(246, 206, 177));
-        canvas.drawCircle(320, 117 + bob, 43, paint);
-        paint.setColor(Color.rgb(42, 30, 43));
-        canvas.drawArc(new RectF(277, 76 + bob, 363, 147 + bob),
-                180, 180, false, paint);
-        paint.setStrokeWidth(3);
-        canvas.drawLine(300, 120 + bob, 310, 120 + bob, paint);
-        canvas.drawLine(330, 120 + bob, 340, 120 + bob, paint);
+        scene.style.characterAsset.setBounds(250, (int) (67 + bob), 390, (int) (287 + bob));
+        scene.style.characterAsset.draw(canvas);
 
+        paint.setColor(Color.rgb(20, 20, 32));
+        paint.setAlpha(190);
+        canvas.drawRect(0, 270, WIDTH, HEIGHT, paint);
+        paint.setColor(scene.style.accent);
+        paint.setAlpha(255);
+        canvas.drawRect(30, 277, 84, 281, paint);
         paint.setColor(Color.WHITE);
+        paint.setAlpha(255);
         paint.setTextSize(24);
         paint.setFakeBoldText(true);
         canvas.drawText(scene.style.title, 30, 295, paint);
@@ -495,12 +505,17 @@ public final class MainActivity extends Activity {
         final String title;
         final int background;
         final int accent;
+        final Drawable backgroundAsset;
+        final Drawable characterAsset;
 
-        SceneStyle(List<String> keywords, String title, int background, int accent) {
+        SceneStyle(List<String> keywords, String title, int background, int accent,
+                   Drawable backgroundAsset, Drawable characterAsset) {
             this.keywords = keywords;
             this.title = title;
             this.background = background;
             this.accent = accent;
+            this.backgroundAsset = backgroundAsset;
+            this.characterAsset = characterAsset;
         }
     }
 

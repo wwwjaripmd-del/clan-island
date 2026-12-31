@@ -5,25 +5,33 @@
       "keywords": ["school", "class", "friend", "student"],
       "title": "A NEW DAY",
       "background": "#182A4A",
-      "accent": "#FFC66D"
+      "accent": "#FFC66D",
+      "backgroundAsset": "scene_school",
+      "characterAsset": "character_student"
     },
     {
       "keywords": ["forest", "tree", "river", "nature"],
       "title": "FOREST JOURNEY",
       "background": "#123B39",
-      "accent": "#A9E6B0"
+      "accent": "#A9E6B0",
+      "backgroundAsset": "scene_forest",
+      "characterAsset": "character_forest"
     },
     {
       "keywords": ["night", "moon", "star", "dream"],
       "title": "UNDER THE STARS",
       "background": "#211D43",
-      "accent": "#B9B8FF"
+      "accent": "#B9B8FF",
+      "backgroundAsset": "scene_night",
+      "characterAsset": "character_night"
     },
     {
       "keywords": ["city", "train", "street", "station"],
       "title": "CITY LIGHTS",
       "background": "#3A233E",
-      "accent": "#FF9D9D"
+      "accent": "#FF9D9D",
+      "backgroundAsset": "scene_city",
+      "characterAsset": "character_city"
     }
   ]
 }
