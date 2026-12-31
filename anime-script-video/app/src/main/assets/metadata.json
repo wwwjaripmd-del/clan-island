@@ -26,12 +26,76 @@
       "characterAsset": "visuals/character_night.png"
     },
     {
-      "keywords": ["city", "train", "street", "station"],
+      "keywords": ["city", "street", "tokyo", "neon"],
       "title": "CITY LIGHTS",
       "background": "#3A233E",
       "accent": "#FF9D9D",
       "backgroundAsset": "visuals/background_city.png",
       "characterAsset": "visuals/character_city.png"
+    },
+    {
+      "keywords": ["rooftop", "roof", "sunset", "breeze"],
+      "title": "AFTER CLASS",
+      "background": "#6D7FB5",
+      "accent": "#E3B66F",
+      "backgroundAsset": "visuals/background_rooftop.png",
+      "characterAsset": "visuals/character_rooftop.png"
+    },
+    {
+      "keywords": ["sakura", "cherry blossom", "petal", "spring"],
+      "title": "SPRING PROMISE",
+      "background": "#F3AFC1",
+      "accent": "#E79AB1",
+      "backgroundAsset": "visuals/background_sakura.png",
+      "characterAsset": "visuals/character_sakura.png"
+    },
+    {
+      "keywords": ["station", "train", "platform", "commute"],
+      "title": "LAST TRAIN HOME",
+      "background": "#8AB8D0",
+      "accent": "#D87D76",
+      "backgroundAsset": "visuals/background_station.png",
+      "characterAsset": "visuals/character_station.png"
+    },
+    {
+      "keywords": ["festival", "lantern", "fireworks", "summer", "matsuri", "yukata"],
+      "title": "SUMMER FESTIVAL",
+      "background": "#20284D",
+      "accent": "#F4D06F",
+      "backgroundAsset": "visuals/background_festival.png",
+      "characterAsset": "visuals/character_festival.png"
+    },
+    {
+      "keywords": ["shrine", "torii", "prayer", "temple"],
+      "title": "A QUIET WISH",
+      "background": "#8BB4A7",
+      "accent": "#D8B66A",
+      "backgroundAsset": "visuals/background_shrine.png",
+      "characterAsset": "visuals/character_shrine.png"
+    },
+    {
+      "keywords": ["seaside", "beach", "ocean", "wave", "coast"],
+      "title": "BLUE HORIZON",
+      "background": "#86C9E3",
+      "accent": "#F0A575",
+      "backgroundAsset": "visuals/background_seaside.png",
+      "characterAsset": "visuals/character_seaside.png"
+    },
+    {
+      "keywords": ["mountain", "hike", "trail", "snow", "summit"],
+      "title": "BEYOND THE PEAK",
+      "background": "#92B8DE",
+      "accent": "#D38367",
+      "backgroundAsset": "visuals/background_mountain.png",
+      "characterAsset": "visuals/character_mountain.png"
+    },
+    {
+      "keywords": ["bedroom", "home", "morning", "wake", "window"],
+      "title": "A SLOW MORNING",
+      "background": "#6279A8",
+      "accent": "#A9C5E5",
+      "backgroundAsset": "visuals/background_bedroom.png",
+      "characterAsset": "visuals/character_dreamer.png"
     }
   ]
 }

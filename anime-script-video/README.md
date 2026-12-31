@@ -24,9 +24,12 @@ installed, then build/run the `app` configuration on Android 10 or later.
 - Rendering keeps one frame bitmap and a few reusable buffers in memory; the eight small
   PNG illustrations are not a generative model.
 - The APK should remain small because it bundles only the app, a tiny JSON metadata file,
-  and eight compact scene images. APK size is determined by the Android build and device ABI.
+  and 24 compact scene images (12 backgrounds and 12 characters). APK size is determined
+  by the Android build and device ABI.
 
-`metadata.json` is intentionally editable: style entries include `keywords`, `title`,
+`metadata.json` is intentionally editable: its 12 Japanese-inspired settings include
+school rooftops, cherry blossoms, train stations, festivals, shrines, seaside and mountain
+scenes. Style entries include `keywords`, `title`,
 `background`, `accent`, `backgroundAsset`, and `characterAsset`. Asset names must match
 paths under `visuals/`; backgrounds must be 640x360 PNGs and characters 180x220 PNGs.
 Color values must be `#RRGGBB`. Regenerate the bundled sample illustrations with
