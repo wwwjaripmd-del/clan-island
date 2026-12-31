@@ -6,32 +6,32 @@
       "title": "A NEW DAY",
       "background": "#182A4A",
       "accent": "#FFC66D",
-      "backgroundAsset": "scene_school",
-      "characterAsset": "character_student"
+      "backgroundAsset": "visuals/background_school.png",
+      "characterAsset": "visuals/character_student.png"
     },
     {
       "keywords": ["forest", "tree", "river", "nature"],
       "title": "FOREST JOURNEY",
       "background": "#123B39",
       "accent": "#A9E6B0",
-      "backgroundAsset": "scene_forest",
-      "characterAsset": "character_forest"
+      "backgroundAsset": "visuals/background_forest.png",
+      "characterAsset": "visuals/character_forest.png"
     },
     {
       "keywords": ["night", "moon", "star", "dream"],
       "title": "UNDER THE STARS",
       "background": "#211D43",
       "accent": "#B9B8FF",
-      "backgroundAsset": "scene_night",
-      "characterAsset": "character_night"
+      "backgroundAsset": "visuals/background_night.png",
+      "characterAsset": "visuals/character_night.png"
     },
     {
       "keywords": ["city", "train", "street", "station"],
       "title": "CITY LIGHTS",
       "background": "#3A233E",
       "accent": "#FF9D9D",
-      "backgroundAsset": "scene_city",
-      "characterAsset": "character_city"
+      "backgroundAsset": "visuals/background_city.png",
+      "characterAsset": "visuals/character_city.png"
     }
   ]
 }

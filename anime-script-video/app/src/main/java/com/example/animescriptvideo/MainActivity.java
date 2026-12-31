@@ -3,10 +3,11 @@ package com.example.animescriptvideo;
 import android.app.Activity;
 import android.content.ContentValues;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
-import android.graphics.drawable.Drawable;
+import android.graphics.Rect;
 import android.media.MediaCodec;
 import android.media.MediaCodecInfo;
 import android.media.MediaCodecList;
@@ -28,11 +29,14 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -145,12 +149,14 @@ public final class MainActivity extends Activity {
         long estimatedBytes = durationSeconds * 500_000L / 8 + 50L * 1024 * 1024;
         java.io.File storageProbe = getExternalFilesDir(null);
         if (storageProbe == null) {
+            recycleStyleAssets(styles);
             setStatus("External storage is unavailable.");
             return;
         }
         long availableBytes = new android.os.StatFs(storageProbe.getPath())
                 .getAvailableBytes();
         if (availableBytes < estimatedBytes) {
+            recycleStyleAssets(styles);
             setStatus(String.format(Locale.US, "Not enough free storage. Need about %d MB.",
                     estimatedBytes / (1024 * 1024)));
             return;
@@ -171,6 +177,8 @@ public final class MainActivity extends Activity {
                     exportButton.setEnabled(true);
                     setStatus("Export failed: " + e.getMessage());
                 });
+            } finally {
+                recycleStyleAssets(styles);
             }
         });
     }
@@ -192,38 +200,75 @@ public final class MainActivity extends Activity {
         }
         JSONArray entries = root.getJSONArray("styles");
         List<SceneStyle> styles = new ArrayList<>();
-        for (int i = 0; i < entries.length(); i++) {
-            JSONObject item = entries.getJSONObject(i);
-            JSONArray words = item.getJSONArray("keywords");
-            List<String> keywords = new ArrayList<>();
-            for (int j = 0; j < words.length(); j++) {
-                String keyword = words.getString(j).trim().toLowerCase(Locale.ROOT);
-                if (!keyword.isEmpty()) keywords.add(keyword);
+        Set<String> referencedAssets = new HashSet<>();
+        try {
+            for (int i = 0; i < entries.length(); i++) {
+                JSONObject item = entries.getJSONObject(i);
+                JSONArray words = item.getJSONArray("keywords");
+                List<String> keywords = new ArrayList<>();
+                for (int j = 0; j < words.length(); j++) {
+                    String keyword = words.getString(j).trim().toLowerCase(Locale.ROOT);
+                    if (!keyword.isEmpty()) keywords.add(keyword);
+                }
+                String title = item.getString("title");
+                if (keywords.isEmpty() || title.trim().isEmpty()) {
+                    throw new IllegalArgumentException("each style needs keywords and a title");
+                }
+                int background = parseColor(item.getString("background"));
+                int accent = parseColor(item.getString("accent"));
+                String backgroundPath = item.getString("backgroundAsset");
+                String characterPath = item.getString("characterAsset");
+                Bitmap backgroundAsset = loadBitmapAsset(backgroundPath, WIDTH, HEIGHT);
+                Bitmap characterAsset;
+                try {
+                    characterAsset = loadBitmapAsset(characterPath, 180, 220);
+                } catch (Exception e) {
+                    backgroundAsset.recycle();
+                    throw e;
+                }
+                styles.add(new SceneStyle(keywords, title, background, accent,
+                        backgroundAsset, characterAsset, new Rect(250, 67, 390, 287)));
+                referencedAssets.add(backgroundPath);
+                referencedAssets.add(characterPath);
             }
-            String title = item.getString("title");
-            int background = parseColor(item.getString("background"));
-            int accent = parseColor(item.getString("accent"));
-            Drawable backgroundAsset = loadDrawable(item.getString("backgroundAsset"));
-            Drawable characterAsset = loadDrawable(item.getString("characterAsset"));
-            if (keywords.isEmpty() || title.trim().isEmpty()) {
-                throw new IllegalArgumentException("each style needs keywords and a title");
+            if (styles.isEmpty()) throw new IllegalArgumentException("styles is empty");
+            String[] bundledAssets = getAssets().list("visuals");
+            if (bundledAssets == null) throw new IOException("visuals asset folder is missing");
+            for (String fileName : bundledAssets) {
+                String path = "visuals/" + fileName;
+                if (!referencedAssets.contains(path)) {
+                    throw new IllegalArgumentException(
+                            "visual asset is not listed in metadata.json: " + path);
+                }
             }
-            styles.add(new SceneStyle(keywords, title, background, accent,
-                    backgroundAsset, characterAsset));
+        } catch (Exception e) {
+            recycleStyleAssets(styles);
+            throw e;
         }
-        if (styles.isEmpty()) throw new IllegalArgumentException("styles is empty");
         return styles;
     }
 
-    private Drawable loadDrawable(String name) {
-        if (!name.matches("[a-z][a-z0-9_]*")) {
-            throw new IllegalArgumentException("invalid drawable asset name");
+    private Bitmap loadBitmapAsset(String path, int expectedWidth, int expectedHeight) throws IOException {
+        if (!path.matches("visuals/[a-z][a-z0-9_]*\\.png")) {
+            throw new IllegalArgumentException("invalid visual asset path: " + path);
         }
-        int resourceId = getResources().getIdentifier(name, "drawable", getPackageName());
-        if (resourceId == 0) {
-            throw new IllegalArgumentException("missing drawable asset: " + name);
+        Bitmap bitmap;
+        try (InputStream input = getAssets().open(path)) {
+            bitmap = BitmapFactory.decodeStream(input);
         }
-        return getResources().getDrawable(resourceId, getTheme());
+        if (bitmap == null) throw new IOException("could not decode visual asset: " + path);
+        if (bitmap.getWidth() != expectedWidth || bitmap.getHeight() != expectedHeight) {
+            bitmap.recycle();
+            throw new IOException("wrong dimensions for visual asset: " + path);
+        }
+        return bitmap;
+    }
+
+    private static void recycleStyleAssets(List<SceneStyle> styles) {
+        for (SceneStyle style : styles) {
+            if (!style.backgroundAsset.isRecycled()) style.backgroundAsset.recycle();
+            if (!style.characterAsset.isRecycled()) style.characterAsset.recycle();
+        }
     }
 
     private static int parseColor(String value) {
@@ -398,8 +443,7 @@ public final class MainActivity extends Activity {
         Canvas canvas = new Canvas(bitmap);
         canvas.drawColor(scene.style.background);
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        scene.style.backgroundAsset.setBounds(0, 0, WIDTH, HEIGHT);
-        scene.style.backgroundAsset.draw(canvas);
+        canvas.drawBitmap(scene.style.backgroundAsset, 0, 0, null);
 
         paint.setColor(Color.WHITE);
         paint.setAlpha(70);
@@ -410,8 +454,8 @@ public final class MainActivity extends Activity {
         }
 
         float bob = (float) Math.sin(frame * Math.PI * 2 / FPS) * 2;
-        scene.style.characterAsset.setBounds(250, (int) (67 + bob), 390, (int) (287 + bob));
-        scene.style.characterAsset.draw(canvas);
+        scene.style.characterBounds.offsetTo(250, (int) (67 + bob));
+        canvas.drawBitmap(scene.style.characterAsset, null, scene.style.characterBounds, null);
 
         paint.setColor(Color.rgb(20, 20, 32));
         paint.setAlpha(190);
@@ -505,17 +549,19 @@ public final class MainActivity extends Activity {
         final String title;
         final int background;
         final int accent;
-        final Drawable backgroundAsset;
-        final Drawable characterAsset;
+        final Bitmap backgroundAsset;
+        final Bitmap characterAsset;
+        final Rect characterBounds;
 
         SceneStyle(List<String> keywords, String title, int background, int accent,
-                   Drawable backgroundAsset, Drawable characterAsset) {
+                   Bitmap backgroundAsset, Bitmap characterAsset, Rect characterBounds) {
             this.keywords = keywords;
             this.title = title;
             this.background = background;
             this.accent = accent;
             this.backgroundAsset = backgroundAsset;
             this.characterAsset = characterAsset;
+            this.characterBounds = characterBounds;
         }
     }
 
